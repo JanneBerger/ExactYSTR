@@ -34,7 +34,7 @@ from ystr_pedigree import (
 
 # Each scenario: label -> {male_id: number of mismatching loci (0 = full match)}
 SCENARIOS: list[tuple[str, dict[int, int]]] = [
-    ("only suspect typed",          {}),
+    ("all untyped (reference)",     {}),
     ("2 match",                     {2: 0}),
     ("2 mismatch (1 locus)",        {2: 1}),
     ("10 match",                    {10: 0}),
@@ -153,6 +153,7 @@ def main():
                 ax.text(c, s, fmt(v), ha="center", va="center", fontsize=7.5,
                         color="white" if v < 0.05 else "black")
 
+    ax.axhline(0.5, color="black", lw=2.5)  # separate reference row
     ax.set_xticks(range(len(ids)))
     ax.set_xticklabels([f"{mid}\n(g{gen[mid]})" for mid in ids], fontsize=8.5)
     ax.set_yticks(range(len(SCENARIOS)))

@@ -125,6 +125,7 @@ def main():
                 v = mat[s, c]
                 ax_c.text(c, s, fmt(v), ha="center", va="center",
                           fontsize=7.5, color="white" if v < 0.05 else "black")
+    ax_c.axhline(0.5, color="black", lw=2.5)  # separate reference row
     ax_c.set_xticks(range(len(ids)))
     ax_c.set_xticklabels([f"{mid}\n(g{gen[mid]})" for mid in ids], fontsize=8.5)
     ax_c.set_yticks(range(len(SCENARIOS)))
