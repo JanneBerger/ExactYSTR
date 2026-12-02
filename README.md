@@ -136,8 +136,8 @@ python cli.py Pedigrees/G01.csv --mu 0.1 --at-least-one --n-samples 200000 --see
 ```
 
 ```
-=== At least one match, i-MP (over 30 loci, 6.191 s) ===
-    i-MP = 0.009430  (se = 2.16e-04, n_samples = 200000)
+=== At least one match, i-MP (over 30 loci, 5.942 s) ===
+    i-MP = 0.248370  (se = 9.66e-04, n_samples = 200000)
     candidates: 11
 ```
 
