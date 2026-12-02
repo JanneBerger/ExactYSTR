@@ -38,35 +38,24 @@ SCENARIOS: list[tuple[str, dict[int, int]]] = [
     # one typed male
     ("2 match",                          {2: 0}),
     ("2 mismatch",                       {2: 1}),
-    ("5 match",                          {5: 0}),
     ("5 mismatch",                       {5: 1}),
-    ("7 match",                          {7: 0}),
-    ("7 mismatch",                       {7: 1}),
     ("10 match",                         {10: 0}),
     ("10 mismatch",                      {10: 1}),
     ("10 mismatch (2 loci)",             {10: 2}),
-    ("14 match",                         {14: 0}),
     ("14 mismatch",                      {14: 1}),
     # two typed males
     ("3 match, 4 mismatch",              {3: 0, 4: 1}),
-    ("8 & 9 match",                      {8: 0, 9: 0}),
-    ("10 & 14 match",                    {10: 0, 14: 0}),
-    ("10 mismatch, 14 match",            {10: 1, 14: 0}),
     ("6 mismatch, 11 match",             {6: 1, 11: 0}),
     # three or more typed males
-    ("2, 10, 12 match",                  {2: 0, 10: 0, 12: 0}),
     ("2 match, 10 & 12 mismatch",        {2: 0, 10: 1, 12: 1}),
     ("2 mismatch, 10 & 12 match",        {2: 1, 10: 0, 12: 0}),
-    ("5, 6, 7 match",                    {5: 0, 6: 0, 7: 0}),
-    ("all leaves match",                 {3: 0, 4: 0, 8: 0, 9: 0, 10: 0,
-                                          13: 0, 14: 0, 15: 0}),
     ("all leaves match, 14 mismatch",    {3: 0, 4: 0, 8: 0, 9: 0, 10: 0,
                                           13: 0, 14: 1, 15: 0}),
 ]
 
 # Rows after which a group separator is drawn in the heatmap
 # (reference | one typed | two typed | three or more typed).
-SEPARATORS = [0, 11, 16]
+SEPARATORS = [0, 7, 9]
 
 
 def build_scenario(males, loci, typed: dict[int, int]):
