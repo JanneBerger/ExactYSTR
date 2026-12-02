@@ -98,7 +98,6 @@ def main():
                label="", note=f"$\\mu = {mu}$,  two-step frac $= {f}$")
     panel_label(ax_a, "a")
     panel_label(ax_b, "b")
-    top.suptitle("Only the suspect typed", fontsize=11, y=0.995)
     h, l = ax_a.get_legend_handles_labels()
     top.legend(h, l, loc="lower center", ncol=4, fontsize=9, frameon=False,
                bbox_to_anchor=(0.5, 0.0))
@@ -106,10 +105,7 @@ def main():
     # bottom row
     ax_c, ax_d = bottom.subplots(
         1, 2, gridspec_kw={"width_ratios": [len(ids), 3.2], "wspace": 0.04})
-    bottom.subplots_adjust(left=0.19, right=0.98, top=1 - 0.75 / bot_h, bottom=1.5 / bot_h)
-    bottom.suptitle(f"Typed relatives (grey '=' match, red '≠k' one-step "
-                    f"mismatch at k loci, k = 1 unless stated);  $\\mu = {mu}$, two-step frac $= {f}$",
-                    fontsize=11, y=0.995)
+    bottom.subplots_adjust(left=0.19, right=0.98, top=1 - 0.45 / bot_h, bottom=1.5 / bot_h)
 
     norm = mcolors.LogNorm(vmin=1e-3, vmax=1)
     im = ax_c.imshow(np.clip(mat, 1e-3, 1), cmap="viridis", norm=norm,
@@ -134,7 +130,6 @@ def main():
     ax_c.set_yticks(range(len(SCENARIOS)))
     ax_c.set_yticklabels([lab for lab, _ in SCENARIOS], fontsize=9)
     ax_c.set_xlabel("Male (generation)", fontsize=10)
-    ax_c.set_title("P(ind), product over all loci", fontsize=10)
     ax_c.set_xticks(np.arange(-.5, len(ids)), minor=True)
     ax_c.set_yticks(np.arange(-.5, len(SCENARIOS)), minor=True)
     ax_c.grid(which="minor", color="white", lw=1)
@@ -142,23 +137,34 @@ def main():
     panel_label(ax_c, "c", x=-0.27)
 
     y = np.arange(len(SCENARIOS))
-    ax_d.barh(y, imp, xerr=1.96 * np.array(imp_se), color="#4d4d4d",
-              height=0.65, capsize=2)
+    cmap = plt.get_cmap("viridis")
+    ax_d.barh(y, imp, xerr=1.96 * np.array(imp_se),
+              color=[cmap(norm(max(p, 1e-3))) for p in imp],
+              edgecolor="black", lw=0.5, height=0.65, capsize=2)
     for yi, p in zip(y, imp):
-        ax_d.text(p + 0.04 if p < 0.8 else p - 0.03, yi, fmt(p), va="center",
-                  ha="left" if p < 0.8 else "right",
-                  color="black" if p < 0.8 else "white", fontsize=8.5)
+        inside = p >= 0.8
+        ax_d.text(p - 0.03 if inside else p + 0.04, yi, fmt(p), va="center",
+                  ha="right" if inside else "left",
+                  color="white" if inside and p < 0.05 else "black",
+                  fontsize=8.5)
     ax_d.set_ylim(len(SCENARIOS) - .5, -.5)
     ax_d.set_yticks([])
     ax_d.set_xlim(0, 1)
-    ax_d.set_title("P($\\geq$1)", fontsize=10)
-    ax_d.set_xlabel("Probability", fontsize=10)
+    ax_d.set_xlabel("P($\\geq$1)", fontsize=10)
     ax_d.tick_params(top=False)
     panel_label(ax_d, "d", x=-0.05)
 
     cb = bottom.colorbar(im, ax=[ax_c, ax_d], orientation="horizontal",
                          fraction=0.25 / bot_h, pad=0.9 / bot_h, aspect=60)
-    cb.set_label("P(ind)  (log scale)", fontsize=9)
+    cb.set_label("P(ind) in c,  P($\\geq$1) in d  (log colour scale)", fontsize=9)
+    from matplotlib.patches import Patch
+    bottom.legend(
+        handles=[Patch(facecolor="#d9d9d9", edgecolor="white",
+                       label="typed, matching ('=')"),
+                 Patch(facecolor="#f4a582", edgecolor="white",
+                       label="typed, one-step mismatch at k loci ('≠k', k = 1 unless stated)")],
+        loc="lower center", bbox_to_anchor=(0.58, 1 - 0.45 / bot_h), ncol=2, fontsize=9,
+        frameon=False)
 
     os.makedirs(args.out_dir, exist_ok=True)
     base = os.path.join(args.out_dir, "figure_g01")
