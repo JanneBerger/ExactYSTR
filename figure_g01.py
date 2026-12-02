@@ -2,12 +2,12 @@
 """
 Combined figure for pedigree G01.
 
-Top row (a, b): sensitivity analysis with only the suspect typed. P(ind) per
+Top row (a, b): sensitivity analysis with only the suspect typed. P(i) per
 generation and P(>=1) against the mutation rate and the number of loci
 (see sensitivity_analysis.py).
 
 Bottom row (c, d): effect of typed relatives with matching or mismatching
-profiles on P(ind) of every untyped male and on P(>=1)
+profiles on P(i) of every untyped male and on P(>=1)
 (see typed_scenarios.py).
 
 Usage:
@@ -156,7 +156,7 @@ def main():
 
     cb = bottom.colorbar(im, ax=[ax_c, ax_d], orientation="horizontal",
                          fraction=0.25 / bot_h, pad=0.9 / bot_h, aspect=60)
-    cb.set_label("P(ind) in c,  P($\\geq$1) in d  (log colour scale)", fontsize=9)
+    cb.set_label("P(i) in c,  P($\\geq$1) in d  (log colour scale)", fontsize=9)
     from matplotlib.patches import Patch
     bottom.legend(
         handles=[Patch(facecolor="#d9d9d9", edgecolor="white",

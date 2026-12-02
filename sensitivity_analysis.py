@@ -3,7 +3,7 @@
 Sensitivity analysis on pedigree G01 with every male except the suspect
 untyped.
 
-Shows how the individual match probability P(ind) of each untyped male
+Shows how the individual match probability P(i) of each untyped male
 (grouped by generation, since all males of one generation are exchangeable
 when nobody but the suspect is typed) and the probability that at least one
 male matches, P(>=1) (i-MP), depend on
@@ -50,7 +50,7 @@ def make_untyped(males, loci):
 
 
 def p_ind_by_generation(males, loci, mu, two_step_frac):
-    """Combined P(ind) (product over *loci*) averaged per generation."""
+    """Combined P(i) (product over *loci*) averaged per generation."""
     combined: dict[int, float] = {}
     for locus in loci:
         probs, _ = compute_match_probs_fast(
@@ -89,7 +89,7 @@ def plot_panel(ax, xs, ind, imp, imp_se, xlabel, label, note, logx=False):
     for k, g in enumerate(gens):
         ax.plot(xs, [d[g] for d in ind], "o-", ms=3.5, lw=1.2,
                 color=cmap(k / max(len(gens) - 1, 1)),
-                label=f"P(ind), generation {g}")
+                label=f"P(i), generation {g}")
     ax.errorbar(xs, imp, yerr=1.96 * imp_se, fmt="s--", ms=4, lw=1.5,
                 color="black", capsize=2, label="P($\\geq$1)")
     if logx:
