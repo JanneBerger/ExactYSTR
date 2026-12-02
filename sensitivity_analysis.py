@@ -85,10 +85,12 @@ def run_series(males, loci, xs, vary, mu, two_step_frac, n_samples, seed):
 
 def plot_panel(ax, xs, ind, imp, imp_se, xlabel, label, note, logx=False):
     gens = sorted(ind[0])
-    cmap = plt.get_cmap("viridis")
+    # Deliberately not viridis, so the lines are not confused with the
+    # P(i) heatmap colour scale or the salmon mismatch cells in figure_g01.py.
+    cmap = plt.get_cmap("Blues")
     for k, g in enumerate(gens):
         ax.plot(xs, [d[g] for d in ind], "o-", ms=3.5, lw=1.2,
-                color=cmap(k / max(len(gens) - 1, 1)),
+                color=cmap(0.35 + 0.65 * k / max(len(gens) - 1, 1)),
                 label=f"P(i), generation {g}")
     ax.errorbar(xs, imp, yerr=1.96 * imp_se, fmt="s--", ms=4, lw=1.5,
                 color="black", capsize=2, label="P($\\geq$1)")
