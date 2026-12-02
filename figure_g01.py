@@ -28,7 +28,7 @@ import numpy as np
 from sensitivity_analysis import (
     LOCI_GRID, MU_GRID, make_untyped, plot_panel, run_series,
 )
-from typed_scenarios import SCENARIOS, build_scenario, evaluate, fmt
+from typed_scenarios import SCENARIOS, SEPARATORS, build_scenario, evaluate, fmt
 from ystr_pedigree import load_pedigree_from_csv
 
 
@@ -83,8 +83,10 @@ def main():
         "xtick.direction": "in", "ytick.direction": "in",
         "xtick.top": True, "ytick.right": True,
     })
-    fig = plt.figure(figsize=(13, 12.5))
-    top, bottom = fig.subfigures(2, 1, height_ratios=[1, 1.3], hspace=0.02)
+    top_h = 5.4
+    bot_h = 2.4 + 0.36 * len(SCENARIOS)
+    fig = plt.figure(figsize=(13, top_h + bot_h))
+    top, bottom = fig.subfigures(2, 1, height_ratios=[top_h, bot_h], hspace=0.02)
 
     # top row
     ax_a, ax_b = top.subplots(1, 2, gridspec_kw={"wspace": 0.25})
@@ -104,9 +106,9 @@ def main():
     # bottom row
     ax_c, ax_d = bottom.subplots(
         1, 2, gridspec_kw={"width_ratios": [len(ids), 3.2], "wspace": 0.04})
-    bottom.subplots_adjust(left=0.19, right=0.98, top=0.93, bottom=0.12)
+    bottom.subplots_adjust(left=0.19, right=0.98, top=1 - 0.75 / bot_h, bottom=1.5 / bot_h)
     bottom.suptitle(f"Typed relatives (grey '=' match, red '≠k' one-step "
-                    f"mismatch at k loci);  $\\mu = {mu}$, two-step frac $= {f}$",
+                    f"mismatch at k loci, k = 1 unless stated);  $\\mu = {mu}$, two-step frac $= {f}$",
                     fontsize=11, y=0.995)
 
     norm = mcolors.LogNorm(vmin=1e-3, vmax=1)
@@ -125,7 +127,8 @@ def main():
                 v = mat[s, c]
                 ax_c.text(c, s, fmt(v), ha="center", va="center",
                           fontsize=7.5, color="white" if v < 0.05 else "black")
-    ax_c.axhline(0.5, color="black", lw=2.5)  # separate reference row
+    for r in SEPARATORS:
+        ax_c.axhline(r + 0.5, color="black", lw=2.5 if r == 0 else 1.2)
     ax_c.set_xticks(range(len(ids)))
     ax_c.set_xticklabels([f"{mid}\n(g{gen[mid]})" for mid in ids], fontsize=8.5)
     ax_c.set_yticks(range(len(SCENARIOS)))
@@ -154,7 +157,7 @@ def main():
     panel_label(ax_d, "d", x=-0.05)
 
     cb = bottom.colorbar(im, ax=[ax_c, ax_d], orientation="horizontal",
-                         fraction=0.035, pad=0.13, aspect=60)
+                         fraction=0.25 / bot_h, pad=0.9 / bot_h, aspect=60)
     cb.set_label("P(ind)  (log scale)", fontsize=9)
 
     os.makedirs(args.out_dir, exist_ok=True)
