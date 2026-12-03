@@ -575,7 +575,7 @@ def make_figure(ns, res_n, std_n, mc_n,
                mc_series=mc_n)
 
     plot_panel(axes[0, 1], ts, res_t, std_t,
-               xlabel="Number of typed males  $n_{typ}$",
+               xlabel="Number of typed males  $n_{typ} = n_{tot} - n_{unt}$",
                panel_label="b",
                fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{all}} = 28$,  $n_{{loc}} = 1$",
                mc_series=mc_t)
