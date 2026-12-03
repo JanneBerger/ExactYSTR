@@ -538,7 +538,7 @@ def plot_imp_panel(ax, xs, means, stds, panel_label):
     ax.set_xlabel("Pedigree size  $n_{tot}$", fontsize=10)
     ax.set_ylabel("Runtime (s)", fontsize=10)
     ax.set_xlim(left=0)
-    ax.margins(y=0.15)
+    ax.set_ylim(bottom=0, top=max(m + e for m, e in zip(means_s, stds_s)) * 1.15)
     ax.xaxis.set_minor_locator(ticker.AutoMinorLocator())
     ax.yaxis.set_minor_locator(ticker.AutoMinorLocator())
     ax.tick_params(labelsize=9)
@@ -566,7 +566,7 @@ def make_figure(ns, res_n, std_n, mc_n,
     })
 
     fig, axes = plt.subplots(2, 3, figsize=(11.5, 7.0))
-    fig.subplots_adjust(hspace=0.38, wspace=0.5, top=0.95, bottom=0.14)
+    fig.subplots_adjust(hspace=0.45, wspace=0.5, top=0.95, bottom=0.17)
 
     plot_panel(axes[0, 0], ns, res_n, std_n,
                xlabel="Pedigree size  $n_{tot}$",
