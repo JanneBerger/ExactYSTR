@@ -8,14 +8,16 @@ The number of typed males n_typ (suspect included, n_typ = n_tot - n_unt)
 is held fixed rather than the number of untyped males: in practice it is
 rarely more than 2 (the suspect and at most one typed relative).
 
-    (n)  pedigree size n_tot      — n_typ = 2,  A = 60, L = 23
-    (t)  number of typed males    — n_tot = 30, A = 60, L = 23
-    (A)  allele range size        — n_tot = 30, n_typ = 2, L = 23
-    (L)  number of loci           — n_tot = 30, n_typ = 2, A = 60
-         (up to 27 loci, the size of current commercial Y-STR kits)
+    (n)  pedigree size n_tot      — n_typ = 2,  A = 40, L = 27
+    (t)  number of typed males    — n_tot = 30, A = 40, L = 27
+    (A)  allele range size        — n_tot = 30, n_typ = 2, L = 27
+    (L)  number of loci           — n_tot = 30, n_typ = 2, A = 40
 
-Runtimes in panels a-d are for the whole profile (all L loci), not one
-locus.
+A profile of L loci is modelled on Yfiler Plus: L - 2 single-copy loci
+plus 2 two-copy loci (DYS385a/b, DYF387S1a/b). Runtimes in all panels are
+for the whole profile, not one locus. A = 40 alleles per locus is a
+generous computational range: the Yfiler Plus allelic ladders span at
+most 23 alleles.
 
 For each data point, the *placement* of the untyped males is re-drawn
 N_SEEDS times (different random seeds), each placement measured (median
@@ -29,15 +31,10 @@ Each experiment is run for three pedigree topologies:
     wide3   — each male has exactly three sons
     wide5   — each male has exactly five sons
 
-On top of these three lines, each panel also shows a multi-copy overlay
-series along the same x-axis, using a single fixed topology (wide3): the
-same computation, but for one c=2 locus (compute_match_probs_multicopy)
-instead of one single-copy locus.
-
 A fifth, separate panel shows the i-MP sampling estimator
 (compute_at_least_one_match, default n_samples=200,000) against the
-pedigree size for a full 23-locus profile (n_typ = 2, wide3), on its own
-scale.
+pedigree size for the same 27-locus profile (n_typ = 2, wide3), on its
+own scale.
 
 The script imports directly from ystr_pedigree.py (GitHub implementation).
 Place this file in the same directory as ystr_pedigree.py, or add its
@@ -96,8 +93,10 @@ IMP_N_SAMPLES = 200_000        # the analysis default -- panel e is on its own
 # Realistic baseline values held fixed while another parameter is swept.
 N_TYP   = 2                    # typed males incl. the suspect (n_tot - n_unt)
 N_TOT   = 30                   # pedigree size
-N_LOC   = 23                   # loci, e.g. PowerPlex Y23
-N_ALL   = 60                   # alleles per locus (computational allele range)
+N_LOC   = 27                   # loci, e.g. Yfiler Plus ...
+N_MC    = 2                    # ... of which two-copy (DYS385a/b, DYF387S1a/b)
+N_ALL   = 40                   # alleles per locus (computational allele range;
+                               # Yfiler Plus ladders span at most 23 alleles)
 ALL_MIN = 1                    # allele range ALL_MIN..ALL_MAX (N_ALL values)
 ALL_MAX = ALL_MIN + N_ALL - 1
 SUSPECT = (ALL_MIN + ALL_MAX) // 2   # suspect allele, centred in the range
@@ -300,8 +299,10 @@ def run_experiment(
             placement_times = []
             for k in range(n_seeds):
                 args_list = build_args(x, branching, SEED + k)
-                # Support single or multi-locus calls
-                if isinstance(args_list[0], tuple):
+                # Support a ready-made zero-arg call, or single/multi-locus args
+                if callable(args_list):
+                    t = measure(args_list, repeats=REPEATS)
+                elif isinstance(args_list[0], tuple):
                     # multi-locus: sum runtime over loci
                     def call(al=args_list):
                         for a in al:
@@ -322,8 +323,26 @@ def run_experiment(
     return means, stds
 
 
-def _loci(k: int) -> list[str]:
-    return [f"L{i}" for i in range(k)]
+
+def _profile(n_loci: int, n_mc: int = N_MC) -> tuple[list[str], list[str]]:
+    """Single-copy and two-copy locus names of an n_loci-locus profile."""
+    n_mc = min(n_mc, n_loci)
+    return ([f"S{i}" for i in range(n_loci - n_mc)],
+            [f"M{i}" for i in range(n_mc)])
+
+
+def _profile_call(n, t, branching, seed, n_loci=N_LOC, mn=ALL_MIN, mx=ALL_MAX):
+    """Zero-arg call computing match probabilities for a whole profile."""
+    single, multi = _profile(n_loci)
+    males = generate_mixed_pedigree(n, n - t, branching, single, multi,
+                                    MC_COPIES, suspect_allele=SUSPECT, seed=seed)
+    def call():
+        for loc in single:
+            compute_match_probs(males, loc, MU, mn, mx)
+        for loc in multi:
+            compute_match_probs_multicopy(males, loc, MC_COPIES, mu=MU,
+                                          minall=mn, maxall=mx)
+    return call
 
 
 def _window(a_size: int) -> tuple[int, int]:
@@ -332,90 +351,31 @@ def _window(a_size: int) -> tuple[int, int]:
     return mn, mn + a_size - 1
 
 
+_PROFILE = f"L={N_LOC} ({N_MC} two-copy)"
+
+
 def experiment_n(ns, t=N_TYP):
-    print(f"[1/4] Sweep: pedigree size n_tot  (n_typ={t}, A={N_ALL}, L={N_LOC}, {N_SEEDS} placements/point)")
-    loci = _loci(N_LOC)
-    def build(n, branching, seed):
-        males = generate_pedigree(n, n - t, branching, loci, seed=seed)
-        return [(males, loc, MU, ALL_MIN, ALL_MAX) for loc in loci]
-    return run_experiment("n_tot", ns, build)
+    print(f"[1/4] Sweep: pedigree size n_tot  (n_typ={t}, A={N_ALL}, {_PROFILE}, {N_SEEDS} placements/point)")
+    return run_experiment("n_tot", ns,
+                          lambda n, b, seed: _profile_call(n, t, b, seed))
 
 
 def experiment_t(ts, n=N_TOT):
-    print(f"[2/4] Sweep: typed males n_typ  (n_tot={n}, A={N_ALL}, L={N_LOC}, {N_SEEDS} placements/point)")
-    loci = _loci(N_LOC)
-    def build(t, branching, seed):
-        males = generate_pedigree(n, n - t, branching, loci, seed=seed)
-        return [(males, loc, MU, ALL_MIN, ALL_MAX) for loc in loci]
-    return run_experiment("n_typ", ts, build)
+    print(f"[2/4] Sweep: typed males n_typ  (n_tot={n}, A={N_ALL}, {_PROFILE}, {N_SEEDS} placements/point)")
+    return run_experiment("n_typ", ts,
+                          lambda t, b, seed: _profile_call(n, t, b, seed))
 
 
 def experiment_A(As, n=N_TOT, t=N_TYP):
-    print(f"[3/4] Sweep: allele range A  (n_tot={n}, n_typ={t}, L={N_LOC}, {N_SEEDS} placements/point)")
-    loci = _loci(N_LOC)
-    def build(a_size, branching, seed):
-        mn, mx = _window(a_size)
-        males = generate_pedigree(n, n - t, branching, loci, seed=seed)
-        return [(males, loc, MU, mn, mx) for loc in loci]
-    return run_experiment("A", As, build)
+    print(f"[3/4] Sweep: allele range A  (n_tot={n}, n_typ={t}, {_PROFILE}, {N_SEEDS} placements/point)")
+    return run_experiment("A", As,
+                          lambda a, b, seed: _profile_call(n, t, b, seed, mn=_window(a)[0], mx=_window(a)[1]))
 
 
 def experiment_L(Ls, n=N_TOT, t=N_TYP):
-    print(f"[4/4] Sweep: number of loci L  (n_tot={n}, n_typ={t}, A={N_ALL}, {N_SEEDS} placements/point)")
-    def build(n_loci, branching, seed):
-        loci  = _loci(n_loci)
-        males = generate_pedigree(n, n - t, branching, loci, seed=seed)
-        return [(males, loc, MU, ALL_MIN, ALL_MAX) for loc in loci]
-    return run_experiment("L", Ls, build)
-
-
-# ---------------------------------------------------------------------------
-# Experiments — multi-copy overlay series
-#
-# Each reuses the same swept parameter and fixed values as the matching
-# per-topology experiment above, but with a single fixed topology
-# (EXTRA_BRANCHING) and c = MC_COPIES copies at every locus.
-# ---------------------------------------------------------------------------
-
-def _mc_call(males, loci, mn=ALL_MIN, mx=ALL_MAX):
-    def call():
-        for loc in loci:
-            compute_match_probs_multicopy(males, loc, MC_COPIES, mu=MU,
-                                          minall=mn, maxall=mx)
-    return call
-
-
-def overlay_n(ns, t=N_TYP):
-    loci = _loci(N_LOC)
-    def build_mc(n, seed):
-        males = generate_mixed_pedigree(n, n - t, EXTRA_BRANCHING, [], loci, MC_COPIES, seed=seed)
-        return _mc_call(males, loci)
-    return run_extra_series(ns, build_mc)
-
-
-def overlay_t(ts, n=N_TOT):
-    loci = _loci(N_LOC)
-    def build_mc(t, seed):
-        males = generate_mixed_pedigree(n, n - t, EXTRA_BRANCHING, [], loci, MC_COPIES, seed=seed)
-        return _mc_call(males, loci)
-    return run_extra_series(ts, build_mc)
-
-
-def overlay_A(As, n=N_TOT, t=N_TYP):
-    loci = _loci(N_LOC)
-    def build_mc(a_size, seed):
-        mn, mx = _window(a_size)
-        males = generate_mixed_pedigree(n, n - t, EXTRA_BRANCHING, [], loci, MC_COPIES, seed=seed)
-        return _mc_call(males, loci, mn, mx)
-    return run_extra_series(As, build_mc)
-
-
-def overlay_L(Ls, n=N_TOT, t=N_TYP):
-    def build_mc(n_loci, seed):
-        loci  = _loci(n_loci)
-        males = generate_mixed_pedigree(n, n - t, EXTRA_BRANCHING, [], loci, MC_COPIES, seed=seed)
-        return _mc_call(males, loci)
-    return run_extra_series(Ls, build_mc)
+    print(f"[4/4] Sweep: number of loci L, {N_MC} of them two-copy  (n_tot={n}, n_typ={t}, A={N_ALL}, {N_SEEDS} placements/point)")
+    return run_experiment("L", Ls,
+                          lambda L, b, seed: _profile_call(n, t, b, seed, n_loci=L))
 
 
 # ---------------------------------------------------------------------------
@@ -428,10 +388,12 @@ def overlay_L(Ls, n=N_TOT, t=N_TYP):
 
 def experiment_imp(ns, t=N_TYP):
     print(f"[5/5] Sweep: i-MP runtime vs. pedigree size  (n_typ={t}, A={N_ALL}, "
-          f"L={N_LOC}, n_samples={IMP_N_SAMPLES:,}, {N_SEEDS_IMP} placements/point)")
-    loci = _loci(N_LOC)
+          f"{_PROFILE}, n_samples={IMP_N_SAMPLES:,}, {N_SEEDS_IMP} placements/point)")
+    single, multi = _profile(N_LOC)
+    loci = single + multi
     def build(n, seed):
-        males = generate_pedigree(n, n - t, EXTRA_BRANCHING, loci, seed=seed)
+        males = generate_mixed_pedigree(n, n - t, EXTRA_BRANCHING, single, multi,
+                                        MC_COPIES, suspect_allele=SUSPECT, seed=seed)
         return lambda: compute_at_least_one_match(
             males, loci, mu=MU, n_samples=IMP_N_SAMPLES,
             minall=ALL_MIN, maxall=ALL_MAX, seed=SEED
@@ -563,7 +525,7 @@ def plot_imp_panel(ax, xs, means, stds, panel_label):
 
     ax.text(-0.24, 1.0, panel_label, transform=ax.transAxes,
             fontsize=11, fontweight="bold", va="top", ha="right")
-    ax.text(0.97, 0.05, f"$n_{{typ}} = {N_TYP}$,  $n_{{all}} = {N_ALL}$,  $n_{{loc}} = {N_LOC}$",
+    ax.text(0.97, 0.05, f"$n_{{typ}} = {N_TYP}$,  $n_{{all}} = {N_ALL}$,  $n_{{loc}} = {N_LOC}$ ({N_MC}×$c$=2)",
             transform=ax.transAxes, fontsize=8, color="black",
             va="bottom", ha="right")
 
@@ -589,23 +551,23 @@ def make_figure(ns, res_n, std_n, mc_n,
     plot_panel(axes[0, 0], ns, res_n, std_n,
                xlabel="Pedigree size  $n_{tot}$",
                panel_label="a",
-               fixed_params=f"$n_{{typ}} = {N_TYP}$,  $n_{{all}} = {N_ALL}$,  $n_{{loc}} = {N_LOC}$",
+               fixed_params=f"$n_{{typ}} = {N_TYP}$,  $n_{{all}} = {N_ALL}$,  $n_{{loc}} = {N_LOC}$ ({N_MC}×$c$=2)",
                mc_series=mc_n)
 
     plot_panel(axes[0, 1], ts, res_t, std_t,
                xlabel="Number of typed males  $n_{typ} = n_{tot} - n_{unt}$",
                panel_label="b",
-               fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{all}} = {N_ALL}$,  $n_{{loc}} = {N_LOC}$",
+               fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{all}} = {N_ALL}$,  $n_{{loc}} = {N_LOC}$ ({N_MC}×$c$=2)",
                mc_series=mc_t)
 
     plot_panel(axes[0, 2], As, res_A, std_A,
                xlabel="Number of alleles  $n_{all}$",
                panel_label="c",
-               fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{typ}} = {N_TYP}$,  $n_{{loc}} = {N_LOC}$",
+               fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{typ}} = {N_TYP}$,  $n_{{loc}} = {N_LOC}$ ({N_MC}×$c$=2)",
                mc_series=mc_A)
 
     plot_panel(axes[1, 0], Ls, res_L, std_L,
-               xlabel="Number of loci  $n_{loc}$",
+               xlabel=f"Number of loci  $n_{{loc}}$ ({N_MC} with $c$=2)",
                panel_label="d",
                fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{typ}} = {N_TYP}$,  $n_{{all}} = {N_ALL}$",
                mc_series=mc_L)
@@ -661,8 +623,8 @@ if __name__ == "__main__":
     # Yfiler, PowerPlex Y23 and Yfiler Plus kits.
     ns = [5, 10, 15, 20, 30, 40, 50, 75, 100]
     ts = [1, 2, 3, 4, 5]
-    As = [10, 20, 30, 40, 50, 60]
-    Ls = [1, 5, 10, 17, 23, 27]
+    As = [10, 15, 20, 25, 30, 40]
+    Ls = [5, 10, 17, 23, 27]
     ns_imp = [5, 10, 20, 30, 50]   # fewer points: each call is much slower
 
     res_n, std_n = experiment_n(ns)
@@ -670,11 +632,9 @@ if __name__ == "__main__":
     res_A, std_A = experiment_A(As)
     res_L, std_L = experiment_L(Ls)
 
-    print("Overlay series: multi-copy, per panel")
-    mc_n = overlay_n(ns)
-    mc_t = overlay_t(ts)
-    mc_A = overlay_A(As)
-    mc_L = overlay_L(Ls)
+    # Two-copy loci are part of every profile now, so no separate
+    # multi-copy overlay series.
+    mc_n = mc_t = mc_A = mc_L = None
 
     means_imp, stds_imp = experiment_imp(ns_imp)
 
