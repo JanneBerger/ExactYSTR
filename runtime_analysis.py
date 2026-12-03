@@ -489,6 +489,7 @@ def plot_panel(ax, xs, results, stds, xlabel, panel_label,
     ax.set_xlim(left=0)
     if y_zero_bottom:
         ax.set_ylim(bottom=0)
+        ax.set_ylim(top=ax.get_ylim()[1] * 1.15)  # headroom for the note
     else:
         ax.margins(y=0.15)
     ax.xaxis.set_minor_locator(ticker.AutoMinorLocator())
@@ -502,8 +503,8 @@ def plot_panel(ax, xs, results, stds, xlabel, panel_label,
 
     # Fixed parameter annotation bottom-right
     if fixed_params:
-        ax.text(0.97, 0.05, fixed_params, transform=ax.transAxes,
-                fontsize=8, color="black", va="bottom", ha="right")
+        ax.text(0.03, 0.96, fixed_params, transform=ax.transAxes,
+                fontsize=8, color="black", va="top", ha="left")
 
 
 def plot_imp_panel(ax, xs, means, stds, panel_label):
@@ -525,9 +526,9 @@ def plot_imp_panel(ax, xs, means, stds, panel_label):
 
     ax.text(-0.24, 1.0, panel_label, transform=ax.transAxes,
             fontsize=11, fontweight="bold", va="top", ha="right")
-    ax.text(0.97, 0.05, f"$n_{{typ}} = {N_TYP}$,  $n_{{all}} = {N_ALL}$,  $n_{{loc}} = {N_LOC}$ ({N_MC}×$c$=2)",
+    ax.text(0.03, 0.96, f"$n_{{typ}} = {N_TYP}$,  $n_{{all}} = {N_ALL}$,  $n_{{loc}} = {N_LOC}$ ({N_MC}×$c$=2)",
             transform=ax.transAxes, fontsize=8, color="black",
-            va="bottom", ha="right")
+            va="top", ha="left")
 
 
 def make_figure(ns, res_n, std_n, mc_n,
