@@ -164,13 +164,17 @@ samples rather than combines the per-individual probabilities directly.
 python runtime_analysis.py
 ```
 
-Requires `numpy` and `matplotlib`. Benchmarks `compute_match_probs_fast`
-across pedigree size, number of untyped males, allele range, and number
-of loci, for three pedigree topologies (linear chain, and branching
-factors of 3 and 5), each panel with an additional two-copy series
-(branching factor 3). A fifth panel shows the runtime of the i-MP
-sampling estimator (`n_samples = 200000`) against the number of untyped
-candidates. Runtimes are wall-clock (`time.perf_counter`). The figure is
+Requires `numpy` and `matplotlib`. Benchmarks the exact match
+probabilities for a whole profile modelled on Yfiler Plus: 27 loci, two
+of them two-copy (DYS385a/b, DYF387S1a/b), with a 40-allele range per
+locus. It sweeps pedigree size (5–100 males), number of typed males
+`n_typ = n_tot - n_unt` (1–5, suspect included), allele range (10–40) and
+number of loci (5–27), for three pedigree topologies (linear chain, and
+branching factors of 3 and 5). Parameters not swept are held at 30 males,
+2 typed males (the suspect and one relative), 40 alleles and 27 loci. A
+fifth panel shows the runtime of the i-MP sampling estimator
+(`n_samples = 200000`) for the same profile against pedigree size.
+Runtimes are wall-clock (`time.perf_counter`). The figure is
 saved to `runtime_analysis.png` (plus `.pdf` and `.svg`).
 
 ### Validation

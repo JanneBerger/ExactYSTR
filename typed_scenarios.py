@@ -5,7 +5,7 @@ How typing relatives changes the match probabilities in pedigree G01.
 Starting from G01 with only the suspect typed, a series of scenarios adds
 typed males whose profiles either fully match the suspect or differ from
 him at one or more loci (a one-step difference, allele 10 -> 11). For every
-scenario the individual match probability P(ind) of each untyped male
+scenario the individual match probability P(i) of each untyped male
 (product over all loci) and the probability that at least one untyped male
 matches, P(>=1), are computed and shown as a heatmap plus a bar chart.
 
@@ -170,7 +170,7 @@ def main():
     ax.set_yticks(range(len(SCENARIOS)))
     ax.set_yticklabels([lab for lab, _ in SCENARIOS], fontsize=9)
     ax.set_xlabel("Male (generation)", fontsize=10)
-    ax.set_title("P(ind), product over all loci", fontsize=10)
+    ax.set_title("P(i), product over all loci", fontsize=10)
     ax.set_xticks(np.arange(-.5, len(ids)), minor=True)
     ax.set_yticks(np.arange(-.5, len(SCENARIOS)), minor=True)
     ax.grid(which="minor", color="white", lw=1)
@@ -191,7 +191,7 @@ def main():
 
     cb = fig.colorbar(im, ax=[ax, axb], orientation="horizontal",
                       fraction=0.04, pad=0.16, aspect=50)
-    cb.set_label("P(ind)  (log scale)", fontsize=9)
+    cb.set_label("P(i)  (log scale)", fontsize=9)
     fig.text(0.01, 0.01,
              f"$\\mu = {args.mu}$, two-step frac $= {args.two_step_frac}$, "
              f"{len(loci)} loci.  Grey '=' typed, matching;  red '≠k' typed, "
