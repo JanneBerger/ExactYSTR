@@ -165,12 +165,15 @@ python runtime_analysis.py
 ```
 
 Requires `numpy` and `matplotlib`. Benchmarks `compute_match_probs_fast`
-across pedigree size, number of untyped males, allele range, and number
-of loci, for three pedigree topologies (linear chain, and branching
-factors of 3 and 5), each panel with an additional two-copy series
-(branching factor 3). A fifth panel shows the runtime of the i-MP
-sampling estimator (`n_samples = 200000`) against the number of untyped
-candidates. Runtimes are wall-clock (`time.perf_counter`). The figure is
+across pedigree size (5–100 males), number of typed males (1–5, suspect
+included), allele range, and number of loci (up to 27, the size of
+current commercial kits), for three pedigree topologies (linear chain,
+and branching factors of 3 and 5), each panel with an additional two-copy
+series (branching factor 3). Parameters not swept are held at realistic
+casework values: 30 males, 2 typed males (the suspect and one relative),
+28 alleles, 1 locus. A fifth panel shows the runtime of the i-MP sampling
+estimator (`n_samples = 200000`) for a full 23-locus profile against
+pedigree size. Runtimes are wall-clock (`time.perf_counter`). The figure is
 saved to `runtime_analysis.png` (plus `.pdf` and `.svg`).
 
 ### Validation
