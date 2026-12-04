@@ -151,7 +151,7 @@ def main():
     ax_d.set_yticks([])
     ax_d.set_xlim(0, 1)
     ax_d.set_xlabel("P($\\geq$1)", fontsize=10)
-    ax_d.tick_params(top=False)
+    ax_d.set_xticks([])
     panel_label(ax_d, "d", x=-0.05)
 
     cb = bottom.colorbar(im, ax=[ax_c, ax_d], orientation="horizontal",
