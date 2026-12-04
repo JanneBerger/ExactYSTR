@@ -14,7 +14,7 @@ male matches, P(>=1) (i-MP), depend on
 Usage:
     python sensitivity_analysis.py [--pedigree Pedigrees/G01.csv]
                                    [--mu 0.01] [--two-step-frac 0.03]
-                                   [--n-samples 100000] [--seed 42]
+                                   [--n-samples 200000] [--seed 42]
                                    [--out-dir .]
 """
 
@@ -116,7 +116,7 @@ def main():
     ap.add_argument("--pedigree", default="Pedigrees/G01.csv")
     ap.add_argument("--mu", type=float, default=0.01)
     ap.add_argument("--two-step-frac", type=float, default=0.03)
-    ap.add_argument("--n-samples", type=int, default=100_000)
+    ap.add_argument("--n-samples", type=int, default=200_000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out-dir", default=".")
     args = ap.parse_args()
