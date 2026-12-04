@@ -376,7 +376,7 @@ def make_figure(ns, res_n, std_n,
                fixed_params=f"$n_{{typ}} = {N_TYP}$,  $n_{{all}} = 28$,  $n_{{loc}} = 1$")
 
     plot_panel(axes[0, 1], ts, res_t, std_t,
-               xlabel="Number of typed males  $n_{typ} = n_{tot} - n_{unt}$",
+               xlabel="Number of typed males  $n_{typ}$",
                panel_label="b",
                fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{all}} = 28$,  $n_{{loc}} = 1$")
 
