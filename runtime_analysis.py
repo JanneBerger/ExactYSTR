@@ -31,12 +31,14 @@ location to PYTHONPATH.
 
 Dependencies: numpy, matplotlib
 Usage:
-    python runtime_analysis.py
+    python runtime_analysis.py              # measure and plot
+    python runtime_analysis.py --plot-only  # redraw from runtime_results.json
 Output:
     runtime_analysis.png/.pdf/.svg  (publication-quality 4-panel figure,
     raster + vector formats)
 """
 
+import json
 import sys
 import time
 import random
@@ -307,7 +309,8 @@ def add_linear_fit(ax, xs, ys, color):
 
 def plot_panel(ax, xs, results, stds, xlabel, panel_label,
                fixed_params="", y_zero_bottom=True,
-               linear_fit=True):
+               linear_fit=True,
+               y_step=None):
     """Render one panel of the figure.
 
     results/stds: dict[topology_name -> list[float]], mean and standard
@@ -339,6 +342,9 @@ def plot_panel(ax, xs, results, stds, xlabel, panel_label,
     else:
         ax.margins(y=0.15)
     ax.xaxis.set_minor_locator(ticker.AutoMinorLocator())
+    if y_step is not None:
+        ax.yaxis.set_major_locator(ticker.MultipleLocator(y_step))
+        ax.yaxis.set_major_formatter(ticker.FormatStrFormatter("%.1f"))
     ax.yaxis.set_minor_locator(ticker.AutoMinorLocator())
     ax.tick_params(labelsize=9)
 
@@ -378,11 +384,13 @@ def make_figure(ns, res_n, std_n,
     plot_panel(axes[0, 1], ts, res_t, std_t,
                xlabel="Number of typed males  $n_{typ}$",
                panel_label="b",
+               y_step=0.5,
                fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{all}} = 28$,  $n_{{loc}} = 1$")
 
     plot_panel(axes[1, 0], As, res_A, std_A,
                xlabel="Number of alleles  $n_{all}$",
                panel_label="c",
+               y_step=0.5,
                fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{typ}} = {N_TYP}$,  $n_{{loc}} = 1$")
 
     plot_panel(axes[1, 1], Ls, res_L, std_L,
@@ -421,10 +429,25 @@ if __name__ == "__main__":
     As = [4, 6, 8, 10, 14, 18, 22, 26, 28]
     Ls = [1, 2, 3, 5, 8, 10, 15, 20]
 
-    res_n, std_n = experiment_n(ns)
-    res_t, std_t = experiment_t(ts)
-    res_A, std_A = experiment_A(As)
-    res_L, std_L = experiment_L(Ls)
+    # Timings are cached in runtime_results.json; run with --plot-only
+    # to redraw the figure from the cache without re-measuring.
+    cache = "runtime_results.json"
+    if "--plot-only" in sys.argv:
+        with open(cache) as fh:
+            r = json.load(fh)
+        ns, ts, As, Ls = r["ns"], r["ts"], r["As"], r["Ls"]
+        (res_n, std_n), (res_t, std_t), (res_A, std_A), (res_L, std_L) = (
+            r["n"], r["t"], r["A"], r["L"])
+    else:
+        res_n, std_n = experiment_n(ns)
+        res_t, std_t = experiment_t(ts)
+        res_A, std_A = experiment_A(As)
+        res_L, std_L = experiment_L(Ls)
+        with open(cache, "w") as fh:
+            json.dump({"ns": ns, "ts": ts, "As": As, "Ls": Ls,
+                       "n": [res_n, std_n], "t": [res_t, std_t],
+                       "A": [res_A, std_A], "L": [res_L, std_L]}, fh, indent=1)
+        print(f"Timings saved: {cache}")
 
     make_figure(ns, res_n, std_n,
                 ts, res_t, std_t,
