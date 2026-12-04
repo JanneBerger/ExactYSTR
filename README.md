@@ -77,7 +77,7 @@ rate of the locus, `mu_all = 1 - (1 - mu)^c`.
 |---|---|
 | `ystr_pedigree.py` | Core algorithm: pedigree data structures, CSV loading, mutation model, `compute_match_probs_fast` (linear-time inside-outside version, dispatching to `compute_match_probs_multicopy` for multi-copy loci), and `compute_at_least_one_match` (i-MP via exact sampling from the peeling messages). |
 | `cli.py` | Command-line interface for running the calculator on a pedigree CSV file. |
-| `runtime_analysis.py` | Empirical runtime benchmarking script that measures how `compute_match_probs_fast` scales with pedigree size, number of untyped males, allele range and number of loci (plus a two-copy overlay series per panel), and how the i-MP sampling estimator scales with the number of untyped candidates, and plots the results. |
+| `runtime_analysis.py` | Empirical runtime benchmarking script that measures how `compute_match_probs_fast` scales with pedigree size, number of typed males, allele range and number of loci, and plots the results. |
 | `compare_exact_vs_sampled.py` | Validates the shipped i-MP sampling estimator against an exact, non-sampling reference (full inclusion-exclusion) for the example pedigrees; only pedigrees with at least two candidates are reported. |
 | `derive_multicopy_analytic.py` | Independently re-derives closed-form match-probability formulas for the two-copy pedigrees `A01_mc1`, `A01_mc2`, `B01_mc`, `C01_mc` and `C02_mc` and cross-checks them against `compute_match_probs_multicopy`. |
 | `tests/` | `pytest` test suite. |
@@ -164,16 +164,13 @@ samples rather than combines the per-individual probabilities directly.
 python runtime_analysis.py
 ```
 
-Requires `numpy` and `matplotlib`. Benchmarks the exact match
-probabilities for a whole profile modelled on Yfiler Plus: 27 loci, two
-of them two-copy (DYS385a/b, DYF387S1a/b), with a 40-allele range per
-locus. It sweeps pedigree size (5–100 males), number of typed males
-`n_typ = n_tot - n_unt` (1–5, suspect included), allele range (10–40) and
-number of loci (5–27), for three pedigree topologies (linear chain, and
-branching factors of 3 and 5). Parameters not swept are held at 30 males,
-2 typed males (the suspect and one relative), 40 alleles and 27 loci. A
-fifth panel shows the runtime of the i-MP sampling estimator
-(`n_samples = 200000`) for the same profile against pedigree size.
+Requires `numpy` and `matplotlib`. Benchmarks `compute_match_probs_fast`
+across pedigree size (5–100 males), number of typed males
+`n_typ = n_tot - n_unt` (1–5, suspect included), allele range, and number
+of loci, for three pedigree topologies (linear chain, and branching
+factors of 3 and 5). The number of typed males is held fixed at 2 (the
+suspect and one relative) and the pedigree size at 30 males when not
+swept.
 Runtimes are wall-clock (`time.perf_counter`). The figure is
 saved to `runtime_analysis.png` (plus `.pdf` and `.svg`).
 
