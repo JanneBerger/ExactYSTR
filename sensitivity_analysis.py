@@ -92,8 +92,8 @@ def plot_panel(ax, xs, ind, imp, imp_se, xlabel, label, note, logx=False):
         ax.plot(xs, [d[g] for d in ind], "o-", ms=3.5, lw=1.2,
                 color=cmap(0.35 + 0.65 * k / max(len(gens) - 1, 1)),
                 label=f"P(i), generation {g}")
-    ax.errorbar(xs, imp, yerr=1.96 * imp_se, fmt="s--", ms=4, lw=1.5,
-                color="black", capsize=2, label="P($\\geq$1)")
+    ax.plot(xs, imp, "s--", ms=4, lw=1.5, color="black",
+            label="P($\\geq$1)")
     if logx:
         ax.set_xscale("log")
         ax.xaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}"))

@@ -138,9 +138,9 @@ def main():
 
     y = np.arange(len(SCENARIOS))
     cmap = plt.get_cmap("viridis")
-    ax_d.barh(y, imp, xerr=1.96 * np.array(imp_se),
+    ax_d.barh(y, imp,
               color=[cmap(norm(max(p, 1e-3))) for p in imp],
-              edgecolor="black", lw=0.5, height=0.65, capsize=2)
+              edgecolor="black", lw=0.5, height=0.65)
     for yi, p in zip(y, imp):
         inside = p >= 0.8
         ax_d.text(p - 0.03 if inside else p + 0.04, yi, fmt(p), va="center",
