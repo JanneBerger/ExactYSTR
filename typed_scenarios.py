@@ -11,7 +11,7 @@ matches, P(>=1), are computed and shown as a heatmap plus a bar chart.
 
 Usage:
     python typed_scenarios.py [--pedigree Pedigrees/G01.csv] [--mu 0.01]
-                              [--two-step-frac 0.03] [--n-samples 100000]
+                              [--two-step-frac 0.03] [--n-samples 200000]
                               [--seed 42] [--out-dir .]
 """
 
@@ -49,8 +49,6 @@ SCENARIOS: list[tuple[str, dict[int, int]]] = [
     # three or more typed males
     ("2 match, 10 & 12 mismatch",        {2: 0, 10: 1, 12: 1}),
     ("2 mismatch, 10 & 12 match",        {2: 1, 10: 0, 12: 0}),
-    ("all leaves match, 14 mismatch",    {3: 0, 4: 0, 8: 0, 9: 0, 10: 0,
-                                          13: 0, 14: 1, 15: 0}),
 ]
 
 # Rows after which a group separator is drawn in the heatmap
@@ -104,7 +102,7 @@ def main():
     ap.add_argument("--pedigree", default="Pedigrees/G01.csv")
     ap.add_argument("--mu", type=float, default=0.01)
     ap.add_argument("--two-step-frac", type=float, default=0.03)
-    ap.add_argument("--n-samples", type=int, default=100_000)
+    ap.add_argument("--n-samples", type=int, default=200_000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out-dir", default=".")
     args = ap.parse_args()

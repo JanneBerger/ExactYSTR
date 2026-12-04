@@ -12,7 +12,7 @@ profiles on P(i) of every untyped male and on P(>=1)
 
 Usage:
     python figure_g01.py [--pedigree Pedigrees/G01.csv] [--mu 0.01]
-                         [--two-step-frac 0.03] [--n-samples 100000]
+                         [--two-step-frac 0.03] [--n-samples 200000]
                          [--seed 42] [--out-dir .]
 """
 
@@ -43,7 +43,7 @@ def main():
     ap.add_argument("--pedigree", default="Pedigrees/G01.csv")
     ap.add_argument("--mu", type=float, default=0.01)
     ap.add_argument("--two-step-frac", type=float, default=0.03)
-    ap.add_argument("--n-samples", type=int, default=100_000)
+    ap.add_argument("--n-samples", type=int, default=200_000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out-dir", default=".")
     args = ap.parse_args()
@@ -138,9 +138,9 @@ def main():
 
     y = np.arange(len(SCENARIOS))
     cmap = plt.get_cmap("viridis")
-    ax_d.barh(y, imp, xerr=1.96 * np.array(imp_se),
+    ax_d.barh(y, imp,
               color=[cmap(norm(max(p, 1e-3))) for p in imp],
-              edgecolor="black", lw=0.5, height=0.65, capsize=2)
+              edgecolor="black", lw=0.5, height=0.65)
     for yi, p in zip(y, imp):
         inside = p >= 0.8
         ax_d.text(p - 0.03 if inside else p + 0.04, yi, fmt(p), va="center",
@@ -151,7 +151,7 @@ def main():
     ax_d.set_yticks([])
     ax_d.set_xlim(0, 1)
     ax_d.set_xlabel("P($\\geq$1)", fontsize=10)
-    ax_d.tick_params(top=False)
+    ax_d.set_xticks([])
     panel_label(ax_d, "d", x=-0.05)
 
     cb = bottom.colorbar(im, ax=[ax_c, ax_d], orientation="horizontal",
