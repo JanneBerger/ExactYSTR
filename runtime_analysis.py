@@ -8,10 +8,10 @@ The number of typed males n_typ (suspect included, n_typ = n_tot - n_unt)
 is held fixed rather than the number of untyped males: in practice it is
 rarely more than 2 (the suspect and at most one typed relative).
 
-    (n)  pedigree size n_tot      — n_typ = 2,  A = 28, L = 1
-    (t)  number of typed males    — n_tot = 30, A = 28, L = 1
+    (n)  pedigree size n_tot      — n_typ = 2,  A = 30, L = 1
+    (t)  number of typed males    — n_tot = 30, A = 30, L = 1
     (A)  allele range size        — n_tot = 30, n_typ = 2, L = 1
-    (L)  number of loci           — n_tot = 30, n_typ = 2, A = 28
+    (L)  number of loci           — n_tot = 30, n_typ = 2, A = 30
 
 For each data point, the *placement* of the untyped males is re-drawn
 N_SEEDS times (different random seeds), each placement measured (median
@@ -72,6 +72,7 @@ SEED    = 22112000     # base seed; placement k uses SEED + k
 # Realistic baseline values held fixed while another parameter is swept.
 N_TYP   = 2                    # typed males incl. the suspect
 N_TOT   = 30                   # pedigree size
+N_ALL   = MAXALL - MINALL + 1  # full allele range (30 alleles)
 
 TOPOLOGIES = {
     "Linear chain (1 son)":  1,
@@ -231,7 +232,7 @@ def run_experiment(
 
 
 def experiment_n(ns, t=N_TYP):
-    print(f"[1/4] Sweep: pedigree size n_tot  (n_typ={t}, A=28, L=1, {N_SEEDS} placements/point)")
+    print(f"[1/4] Sweep: pedigree size n_tot  (n_typ={t}, A={N_ALL}, L=1, {N_SEEDS} placements/point)")
     def build(n, branching, seed):
         males = generate_pedigree(n, n - t, branching, [LOCUS], seed=seed)
         return males, LOCUS, MU, MINALL, MAXALL
@@ -239,7 +240,7 @@ def experiment_n(ns, t=N_TYP):
 
 
 def experiment_t(ts, n=N_TOT):
-    print(f"[2/4] Sweep: typed males n_typ  (n_tot={n}, A=28, L=1, {N_SEEDS} placements/point)")
+    print(f"[2/4] Sweep: typed males n_typ  (n_tot={n}, A={N_ALL}, L=1, {N_SEEDS} placements/point)")
     def build(t, branching, seed):
         males = generate_pedigree(n, n - t, branching, [LOCUS], seed=seed)
         return males, LOCUS, MU, MINALL, MAXALL
@@ -258,7 +259,7 @@ def experiment_A(As, n=N_TOT, t=N_TYP):
 
 
 def experiment_L(Ls, n=N_TOT, t=N_TYP):
-    print(f"[4/4] Sweep: number of loci L  (n_tot={n}, n_typ={t}, A=28, {N_SEEDS} placements/point)")
+    print(f"[4/4] Sweep: number of loci L  (n_tot={n}, n_typ={t}, A={N_ALL}, {N_SEEDS} placements/point)")
     def build(n_loci, branching, seed):
         loci  = [f"L{i}" for i in range(n_loci)]
         males = generate_pedigree(n, n - t, branching, loci, seed=seed)
@@ -286,10 +287,10 @@ def print_complexity_summary():
     print("  Over n males : O(n · c · A^c)  total per locus")
     print("  Over L loci  : O(L · n · c · A^c)  grand total")
     print()
-    print("  Typical single-copy values (c=1, A=28):")
+    print(f"  Typical single-copy values (c=1, A={N_ALL}):")
     print(f"    {'n':>6}  {'ops/locus':>12}")
     for n in (10, 30, 50, 100):
-        print(f"    {n:>6}  {n * 28:>12,}")
+        print(f"    {n:>6}  {n * N_ALL:>12,}")
     print()
     print("=" * 62)
     print()
@@ -379,13 +380,13 @@ def make_figure(ns, res_n, std_n,
     plot_panel(axes[0, 0], ns, res_n, std_n,
                xlabel="Pedigree size  $n_{tot}$",
                panel_label="a",
-               fixed_params=f"$n_{{typ}} = {N_TYP}$,  $n_{{all}} = 28$,  $n_{{loc}} = 1$")
+               fixed_params=f"$n_{{typ}} = {N_TYP}$,  $n_{{all}} = {N_ALL}$,  $n_{{loc}} = 1$")
 
     plot_panel(axes[0, 1], ts, res_t, std_t,
                xlabel="Number of typed males  $n_{typ}$",
                panel_label="b",
                y_step=0.5,
-               fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{all}} = 28$,  $n_{{loc}} = 1$")
+               fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{all}} = {N_ALL}$,  $n_{{loc}} = 1$")
 
     plot_panel(axes[1, 0], As, res_A, std_A,
                xlabel="Number of alleles  $n_{all}$",
@@ -396,7 +397,7 @@ def make_figure(ns, res_n, std_n,
     plot_panel(axes[1, 1], Ls, res_L, std_L,
                xlabel="Number of loci  $n_{loc}$",
                panel_label="d",
-               fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{typ}} = {N_TYP}$,  $n_{{all}} = 28$")
+               fixed_params=f"$n_{{tot}} = {N_TOT}$,  $n_{{typ}} = {N_TYP}$,  $n_{{all}} = {N_ALL}$")
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels,
@@ -426,7 +427,7 @@ if __name__ == "__main__":
     # included) is rarely above 2.
     ns = [5, 10, 15, 20, 30, 40, 50, 75, 100]
     ts = [1, 2, 3, 4, 5]
-    As = [4, 6, 8, 10, 14, 18, 22, 26, 28]
+    As = [4, 6, 8, 10, 14, 18, 22, 26, 30]
     Ls = [1, 2, 3, 5, 8, 10, 15, 20]
 
     # Timings are cached in runtime_results.json; run with --plot-only
