@@ -48,7 +48,7 @@ p(j -> k) = 1 - mu1 - mu2   if k == j
 The user supplies the overall mutation rate `mu = mu1 + mu2` (default
 `0.1`) and a two-step fraction `f` (`--two-step-frac`, default `0`), from
 which `mu1 = (1 - f) * mu` and `mu2 = f * mu`; `f = 0` gives the classic
-one-step model. Alleles are integers in a fixed range (default `[3, 30]`);
+one-step model. Alleles are integers in a fixed range (default `[1, 30]`);
 at the range boundaries a mutation step that would leave the range is
 reflected inward, so every allele mutates with the same total rate `mu`:
 `p(minall -> minall-1) = p(maxall -> maxall+1) = 0` and
