@@ -21,6 +21,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import csv
 import copy
 import os
 
@@ -32,7 +33,9 @@ from sensitivity_analysis import (
     MU_GRID, make_untyped, plot_panel, run_series,
 )
 from typed_scenarios import SCENARIOS, SEPARATORS, build_scenario, evaluate, fmt
-from ystr_pedigree import compute_at_least_one_match, load_pedigree_from_csv
+from ystr_pedigree import (
+    compute_at_least_one_match, compute_match_probs_fast, load_pedigree_from_csv,
+)
 
 # Panel b: the pedigree is extended one generation further back in the
 # original genealogy at each step (suspect's father and brothers, then the
@@ -55,6 +58,39 @@ def extension_series(males, loci, mu, f, n_samples, seed):
         ns.append(len(ids))
         out.append(r.i_mp)
     return ns, out
+
+
+def write_extension_table(males, loci, mu, f, ns, p_untyped, p_typed, path):
+    """P(i) of every male (typing of G01) for each extension step, as CSV."""
+    gen = {m.male_id: m.generation for m in males}
+    typed = {m.male_id for m in males if any(m.alleles.values())}
+    cols, ids = [], set()
+    for _, step in EXTENSION_STEPS:
+        ids |= set(step)
+        sub = [copy.deepcopy(m) for m in males if m.male_id in ids]
+        comb = {}
+        for locus in loci:
+            probs, _ = compute_match_probs_fast(sub, locus, mu * (1 - f),
+                                                mu2=mu * f)
+            for i, p in probs.items():
+                comb[sub[i].male_id] = comb.get(sub[i].male_id, 1.0) * p
+        cols.append((set(ids), comb))
+    header = ["male", "generation"] + [f"{lab} (n_tot={n})"
+                                       for (lab, _), n in zip(EXTENSION_STEPS, ns)]
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(header)
+        for m in sorted(gen):
+            if gen[m] == 0:
+                continue
+            row = [m, gen[m]]
+            for inc, comb in cols:
+                row.append("" if m not in inc else
+                           "typed" if m in typed else f"{comb[m]:.3g}")
+            w.writerow(row)
+        w.writerow(["P(>=1), typed as G01", ""] + [f"{p:.3f}" for p in p_typed])
+        w.writerow(["P(>=1), only suspect typed", ""] + [f"{p:.3f}" for p in p_untyped])
+    print(f"Table saved: {path}")
 
 
 def panel_label(ax, text, x=-0.12):
@@ -88,6 +124,8 @@ def main():
                                     args.n_samples, args.seed)
     for n, a, b in zip(ext_ns, ext_untyped, ext_typed):
         print(f"  n_tot={n:<3} only suspect typed: {a:.4f}   typed as G01: {b:.4f}")
+    write_extension_table(males, loci, mu, f, ext_ns, ext_untyped, ext_typed,
+                          os.path.join(args.out_dir, "pedigree_extension.csv"))
 
     # ------------------------------------------------ scenarios (c, d)
     ids = [m.male_id for m in males if m.father_id != -1]
@@ -96,7 +134,7 @@ def main():
     mat = np.full((n_rows, len(ids)), np.nan)
     approx = [(1 - mu) ** (gen[mid] * len(loci)) for mid in ids]
     mat[0] = approx
-    imp = [1 - float(np.prod([1 - p for p in approx]))]
+    imp = [np.nan]          # no P(>=1) shown for the approximation row
     imp_se = [0.0]
     print("Typed scenarios:")
     for s, (label, typed) in enumerate(SCENARIOS):
@@ -193,11 +231,13 @@ def main():
     y = np.arange(n_rows)
     cmap = plt.get_cmap("viridis")
     ax_d.barh(y, imp,
-              color=[cmap(norm(max(p, 1e-3))) for p in imp],
+              color=[cmap(norm(max(p, 1e-3))) if p == p else "none" for p in imp],
               edgecolor="black", lw=0.5, height=0.65)
     for yi, p in zip(y, imp):
+        if p != p:          # NaN: approximation row, no bar
+            continue
         inside = p >= 0.8
-        lab = f"{p:.3f}" if yi == 0 else fmt(p)   # approximation row
+        lab = fmt(p)
         ax_d.text(p - 0.03 if inside else p + 0.04, yi, lab, va="center",
                   ha="right" if inside else "left",
                   color="white" if inside and p < 0.05 else "black",
