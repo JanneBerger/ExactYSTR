@@ -92,7 +92,15 @@ def main():
     # ------------------------------------------------ scenarios (c, d)
     ids = [m.male_id for m in males if m.father_id != -1]
     gen = {m.male_id: m.generation for m in males}
-    n_rows = len(SCENARIOS) + 1          # row 0: (1-mu)^(xL) approximation
+    # Rows: (1-mu)^(xL) approximation, SCENARIOS, then the pedigree
+    # extension steps of panel b with the typing of G01 (Table 3).
+    n_scen = len(SCENARIOS) + 1
+    n_rows = n_scen + len(EXTENSION_STEPS)
+    g01_typed = {m.male_id: sum(a != males[0].alleles[l] for l, a in m.alleles.items())
+                 for m in males if m.father_id != -1 and any(m.alleles.values())}
+    row_typed = [{}] + [t for _, t in SCENARIOS]
+    row_labels = (["approximation $(1-\\mu)^{xL}$"] + [lab for lab, _ in SCENARIOS])
+    included = [set(ids)] * n_scen
     mat = np.full((n_rows, len(ids)), np.nan)
     approx = [(1 - mu) ** (gen[mid] * len(loci)) for mid in ids]
     mat[0] = approx
@@ -108,6 +116,19 @@ def main():
         imp.append(p1)
         imp_se.append(se)
         print(f"  {label:<28} P(>=1)={p1:.4f}")
+    inc = {males[0].male_id}
+    for k, (lab, step) in enumerate(EXTENSION_STEPS):
+        inc |= set(step)
+        sub = [copy.deepcopy(m) for m in males if m.male_id in inc]
+        comb, _, _, _ = evaluate(sub, loci, mu, f, 1, args.seed)
+        for c, mid in enumerate(ids):
+            if mid in comb:
+                mat[n_scen + k, c] = comb[mid]
+        imp.append(ext_typed[k])
+        imp_se.append(0.0)
+        row_typed.append({m: v for m, v in g01_typed.items() if m in inc})
+        row_labels.append(f"G01, males {lab}" if k == 0 else f"G01, {lab}")
+        included.append(set(inc))
 
     # ------------------------------------------------ figure
     plt.rcParams.update({
@@ -162,9 +183,15 @@ def main():
     norm = mcolors.LogNorm(vmin=1e-3, vmax=1)
     im = ax_c.imshow(np.clip(mat, 1e-3, 1), cmap="viridis", norm=norm,
                      aspect="auto")
-    for s, typed in enumerate([{}] + [t for _, t in SCENARIOS]):
+    for s, typed in enumerate(row_typed):
         for c, mid in enumerate(ids):
-            if mid in typed:
+            if mid not in included[s]:
+                ax_c.add_patch(plt.Rectangle(
+                    (c - .5, s - .5), 1, 1, edgecolor="#c8c8c8",
+                    facecolor="white", hatch="///", linewidth=0))
+                ax_c.add_patch(plt.Rectangle((c - .5, s - .5), 1, 1,
+                                             fill=False, edgecolor="white", lw=1))
+            elif mid in typed:
                 k = typed[mid]
                 ax_c.add_patch(plt.Rectangle(
                     (c - .5, s - .5), 1, 1, edgecolor="white", lw=1,
@@ -178,11 +205,11 @@ def main():
     ax_c.axhline(0.5, color="black", lw=2.5)
     for r in SEPARATORS:
         ax_c.axhline(r + 1.5, color="black", lw=2.5 if r == 0 else 1.2)
+    ax_c.axhline(n_scen - 0.5, color="black", lw=2.5)
     ax_c.set_xticks(range(len(ids)))
     ax_c.set_xticklabels([f"{mid}\n(g{gen[mid]})" for mid in ids], fontsize=8.5)
     ax_c.set_yticks(range(n_rows))
-    ax_c.set_yticklabels(["approximation $(1-\\mu)^{xL}$"]
-                         + [lab for lab, _ in SCENARIOS], fontsize=9)
+    ax_c.set_yticklabels(row_labels, fontsize=9)
     ax_c.set_xlabel("Male (generation)", fontsize=10)
     ax_c.set_xticks(np.arange(-.5, len(ids)), minor=True)
     ax_c.set_yticks(np.arange(-.5, n_rows), minor=True)
@@ -217,8 +244,10 @@ def main():
         handles=[Patch(facecolor="#d9d9d9", edgecolor="white",
                        label="typed, matching ('=')"),
                  Patch(facecolor="#f4a582", edgecolor="white",
-                       label="typed, one-step mismatch at k loci ('≠k', k = 1 unless stated)")],
-        loc="lower center", bbox_to_anchor=(0.58, 1 - 0.45 / bot_h), ncol=2, fontsize=9,
+                       label="typed, mismatch at k loci ('≠k', k = 1 unless stated)"),
+                 Patch(facecolor="white", edgecolor="#c8c8c8", hatch="///",
+                       label="not included in the pedigree")],
+        loc="lower center", bbox_to_anchor=(0.5, 1 - 0.45 / bot_h), ncol=3, fontsize=9,
         frameon=False)
 
     os.makedirs(args.out_dir, exist_ok=True)
