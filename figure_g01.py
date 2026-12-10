@@ -164,6 +164,7 @@ def main():
     plot_panel(ax_a, MU_GRID, *mu_res, xlabel="Mutation rate  $\\mu$",
                label="", logx=True,
                note=f"$n_{{loc}} = {len(loci)}$,  two-step frac $= {f}$")
+    ax_a.set_ylabel("Match probability  P(i), P($\\geq$1)", fontsize=10)
     ax_b.plot(ext_ns, ext_untyped, "s--", ms=5, lw=1.5, color="black",
               label="P($\\geq$1), only suspect typed")
     ax_b.plot(ext_ns, ext_typed, "D-", ms=5, lw=1.5, color="#b2182b",
@@ -182,7 +183,7 @@ def main():
     ax_b.yaxis.set_minor_locator(plt.matplotlib.ticker.AutoMinorLocator())
     ax_b.tick_params(labelsize=9)
     ax_b.set_xlabel("Males included in the pedigree", fontsize=10)
-    ax_b.set_ylabel("Match probability", fontsize=10)
+    ax_b.set_ylabel("P($\\geq$1)", fontsize=10)
     ax_b.legend(loc="lower right", fontsize=8.5, frameon=False)
     ax_b.text(0.97, 0.2, f"$n_{{loc}} = {len(loci)}$,  $\\mu = {mu}$,  two-step frac $= {f}$",
               transform=ax_b.transAxes, fontsize=8, va="bottom", ha="right")
