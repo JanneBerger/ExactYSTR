@@ -189,8 +189,8 @@ def main():
     panel_label(ax_a, "a")
     panel_label(ax_b, "b")
     h, l = ax_a.get_legend_handles_labels()
-    top.legend(h, l, loc="lower center", ncol=4, fontsize=9, frameon=False,
-               bbox_to_anchor=(0.5, 0.0))
+    ax_a.legend(h, l, loc="upper center", ncol=3, fontsize=9, frameon=False,
+                bbox_to_anchor=(0.5, -0.13))
 
     # bottom row
     ax_c, ax_d = bottom.subplots(
